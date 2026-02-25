@@ -16,12 +16,17 @@ Example usage:
 gatrace generate-trace https://github.com/WATonomous/github-actions-tracing/actions/runs/11205960644
 ```
 
-This will generate a trace file in the current directory.
+This will generate a trace file in the current directory. To view the trace, open it in [Perfetto UI](https://ui.perfetto.dev/).
 
-To view the trace, you can use [Perfetto UI](https://ui.perfetto.dev/).
+To open the trace directly in Perfetto UI after generation, use the `--perfetto` flag:
 
-To generate traces for private repositories, you will need to provide a GitHub token. You can do this by passing the `--github-token` argument to the CLI.
-This token must have the `workflow` scope.
+```bash
+gatrace generate-trace https://github.com/WATonomous/github-actions-tracing/actions/runs/11205960644 --perfetto
+```
+
+This starts a local server, opens Perfetto UI in your browser, and sends the trace automatically. The server shuts down and the tab closes once the trace is loaded.
+
+To generate traces for private repositories, provide a GitHub token with the `workflow` scope:
 
 ```bash
 gatrace generate-trace <run_url> --github-token <token>

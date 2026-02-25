@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head><title>Open trace in Perfetto UI</title></head>
+<body>
+<button id="open-btn" style="font-size:1.2em;padding:.5em 1em;cursor:pointer">Open in Perfetto UI</button>
+<p id="status"></p>
+<script>
+const PERFETTO_UI = "https://ui.perfetto.dev";
+const TRACE_TITLE = "{{TRACE_TITLE}}";
+
+document.getElementById("open-btn").addEventListener("click", () => {
+  const status = document.getElementById("status");
+  const handle = window.open(PERFETTO_UI);
+  if (!handle) {
+    status.textContent = "Popup was blocked. Please allow popups for this site and try again.";
+    return;
+  }
+  document.getElementById("open-btn").disabled = true;
+  status.textContent = "Waiting for Perfetto UI to be ready...";
+
+  const ping = setInterval(() => {
+    handle.postMessage("PING", PERFETTO_UI);
+  }, 200);
+
+  let handled = false;
+  window.addEventListener("message", (evt) => {
+    if (evt.data !== "PONG" || handled) return;
+    handled = true;
+    clearInterval(ping);
+    status.textContent = "Fetching trace...";
+    fetch("/trace").then(r => r.arrayBuffer()).then(buffer => {
+      status.textContent = "Sending trace to Perfetto UI...";
+      handle.postMessage({
+        perfetto: {
+          buffer: buffer,
+          title: TRACE_TITLE,
+          fileName: TRACE_TITLE + ".perfetto-trace",
+        }
+      }, PERFETTO_UI);
+      status.textContent = "Trace sent. Closing...";
+      setTimeout(() => { navigator.sendBeacon("/shutdown"); window.close(); }, 1000);
+    });
+  });
+});
+</script>
+</body>
+</html>
